@@ -13,6 +13,8 @@ separate .NET solution that ports its logic.
 
 ## Build and test
 
+Requires the .NET 10 SDK (pinned in `global.json`): `winget install Microsoft.DotNet.SDK.10`
+
 ```powershell
 cd windows
 dotnet build
