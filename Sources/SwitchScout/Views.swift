@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Dock icon vs menu-bar-only ("accessory") mode. In menu-bar-only mode the Dock icon
-/// still appears while the main window is open, and goes away when it's closed.
+/// Dock icon behaviour. While the menu bar icon is enabled, the app lives in the menu bar:
+/// the Dock icon appears only while the main window is open. With the menu bar icon off,
+/// it's a normal Dock app.
 @MainActor
 enum DockMode {
-    static let key = "menuBarOnly"
-    static var menuBarOnly: Bool { UserDefaults.standard.bool(forKey: key) }
+    static let key = "showMenuBar"
+    static var menuBarOnly: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
     static var mainWindowOpen = false
 
     static func apply(activate: Bool = false) {

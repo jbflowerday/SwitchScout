@@ -24,7 +24,6 @@ final class AppModel: ObservableObject {
     @AppStorage("autoRunOnLinkUp") var autoRunOnLinkUp = true
     @AppStorage("autoSave") var autoSave = true
     @AppStorage("showMenuBar") var showMenuBar = true
-    @AppStorage(DockMode.key) var menuBarOnly = false
     @Published var portLabel = ""
     @Published var lastSaved: Date?
 

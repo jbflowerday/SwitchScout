@@ -122,13 +122,8 @@ struct SettingsView: View {
             Section("Behaviour") {
                 Toggle("Run all tests when a cable is plugged in", isOn: $m.autoRunOnLinkUp)
                 Toggle("Save results to history automatically", isOn: $m.autoSave)
-                Toggle("Show in menu bar", isOn: $m.showMenuBar)
-                    .disabled(m.menuBarOnly)
-                Toggle("Menu bar only (hide Dock icon when the window is closed)", isOn: $m.menuBarOnly)
-                    .onChange(of: m.menuBarOnly) { _, on in
-                        if on { m.showMenuBar = true }   // otherwise the app would be unreachable
-                        DockMode.apply(activate: true)
-                    }
+                Toggle("Show in menu bar (hide Dock icon when the window is closed)", isOn: $m.showMenuBar)
+                    .onChange(of: m.showMenuBar) { _, _ in DockMode.apply(activate: true) }
             }
         }
         .formStyle(.grouped)
