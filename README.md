@@ -122,3 +122,6 @@ Other handy bits:
 | DHCP lease | `ipconfig getpacket` / `getsummary` |
 | DNS | `scutil --dns`, `dig` |
 | Ping / public IP / speedtest | `ping` (bound to the interface), `curl --interface`, `networkQuality -I` |
+
+## License
+SwitchScout is released under the [MIT License](LICENSE).
