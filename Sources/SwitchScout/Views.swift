@@ -43,19 +43,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // macOS 14 has no launch-suppression API for scenes, so close the window it opened.
+        if #unavailable(macOS 15), DockMode.menuBarOnly {
+            for w in NSApp.windows where w.title == "SwitchScout" { w.close() }
+        }
+    }
+
+    /// Opening the app again (Finder, Spotlight, Launchpad) while it's only in the menu bar shows the window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { NotificationCenter.default.post(name: .openMainWindow, object: nil) }
+        return false
+    }
+
     /// Keep running in the menu bar after the window is closed.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         !(UserDefaults.standard.object(forKey: "showMenuBar") as? Bool ?? true)
     }
 }
 
+/// Picks the app entry point: macOS 15+ can stop the main window opening at launch
+/// with `defaultLaunchBehavior`; macOS 14 closes it in the app delegate instead.
 @main
-struct SwitchScoutApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var model = AppModel()
-    @AppStorage("showMenuBar") private var showMenuBar = true
+enum Launcher {
+    static func main() {
+        if #available(macOS 15.0, *) { SwitchScoutApp15.main() } else { SwitchScoutApp.main() }
+    }
+}
 
-    var body: some Scene {
+/// Scenes shared by both entry points.
+@MainActor
+enum Scenes {
+    static func mainWindow(_ model: AppModel) -> some Scene {
         Window("SwitchScout", id: "main") {
             ContentView()
                 .environmentObject(model)
@@ -70,7 +89,10 @@ struct SwitchScoutApp: App {
                 OpenWindowButton(title: "History", id: "history").keyboardShortcut("y")
             }
         }
+    }
 
+    @SceneBuilder
+    static func others(_ model: AppModel, showMenuBar: Binding<Bool>) -> some Scene {
         Window("History", id: "history") {
             HistoryView()
                 .environmentObject(model)
@@ -83,13 +105,39 @@ struct SwitchScoutApp: App {
                 .environmentObject(model)
         }
 
-        MenuBarExtra(isInserted: $showMenuBar) {
+        MenuBarExtra(isInserted: showMenuBar) {
             MenuBarView()
                 .environmentObject(model)
         } label: {
             MenuBarIcon(model: model)
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+/// macOS 14 entry point.
+struct SwitchScoutApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var model = AppModel()
+    @AppStorage("showMenuBar") private var showMenuBar = true
+
+    var body: some Scene {
+        Scenes.mainWindow(model)
+        Scenes.others(model, showMenuBar: $showMenuBar)
+    }
+}
+
+/// macOS 15+ entry point: with the menu bar icon on, launch into the menu bar only.
+@available(macOS 15.0, *)
+struct SwitchScoutApp15: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var model = AppModel()
+    @AppStorage("showMenuBar") private var showMenuBar = true
+
+    var body: some Scene {
+        Scenes.mainWindow(model)
+            .defaultLaunchBehavior(showMenuBar ? .suppressed : .automatic)
+        Scenes.others(model, showMenuBar: $showMenuBar)
     }
 }
 

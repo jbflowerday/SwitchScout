@@ -230,13 +230,23 @@ struct HistoryView: View {
 
 // MARK: - Menu bar
 
+extension Notification.Name {
+    static let openMainWindow = Notification.Name("SwitchScout.openMainWindow")
+}
+
 struct MenuBarIcon: View {
     @ObservedObject var model: AppModel
+    @Environment(\.openWindow) private var openWindow
     var body: some View {
         let vlan = model.switchInfo?.untaggedVLAN
         HStack(spacing: 3) {
             Image(nsImage: EthernetIcon.image(active: model.link.active))
             if model.link.active, let vlan { Text("\(vlan)") }
+        }
+        // The menu bar label is always alive, so it handles "open the app again" requests.
+        .onReceive(NotificationCenter.default.publisher(for: .openMainWindow)) { _ in
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
         }
     }
 }

@@ -66,7 +66,7 @@ A warning bar appears when something looks wrong:
 ## Menu bar
 An RJ45 icon in the menu bar shows link state and the untagged VLAN at a glance. Click it for a scrollable summary: switch, IP, link, ping and internet, plus Run All, Save, Open Window and Settings.
 
-While the menu bar icon is on (the default), SwitchScout lives in the menu bar: its Dock icon shows only while the main window is open. To make it a normal Dock app that quits when you close the window, turn off **Show in menu bar** in Settings (⌘, or the ⚙︎ button in the popover).
+While the menu bar icon is on (the default), SwitchScout lives in the menu bar. It launches straight into the menu bar with no window, and its Dock icon shows only while the main window is open. Open the window from the popover's **Open Window** button, or by opening SwitchScout again from Finder, Spotlight or Launchpad. To make it a normal Dock app that quits when you close the window, turn off **Show in menu bar** in Settings (⌘, or the ⚙︎ button in the popover).
 
 Closing the main window leaves SwitchScout running in the menu bar.
 
