@@ -9,6 +9,18 @@ enum DockMode {
     static var menuBarOnly: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
     static var mainWindowOpen = false
 
+    /// Whether the main window is actually on screen (or minimised to the Dock),
+    /// regardless of whether it ever became the active window.
+    static var mainWindowVisible: Bool {
+        NSApp.windows.contains { $0.title == "SwitchScout" && ($0.isVisible || $0.isMiniaturized) }
+    }
+
+    /// Re-check the main window and update the Dock icon if needed.
+    static func refresh() {
+        mainWindowOpen = mainWindowVisible
+        apply()
+    }
+
     static func apply(activate: Bool = false) {
         let policy: NSApplication.ActivationPolicy = (menuBarOnly && !mainWindowOpen) ? .accessory : .regular
         guard NSApp.activationPolicy() != policy else { return }
@@ -17,29 +29,29 @@ enum DockMode {
         if activate || policy == .regular { DispatchQueue.main.async { NSApp.activate(ignoringOtherApps: true) } }
     }
 
-    static func mainWindow(open: Bool) {
-        mainWindowOpen = open
-        apply()
-    }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         if DockMode.menuBarOnly { NSApp.setActivationPolicy(.accessory) }
 
-        // Track the main window directly: SwiftUI doesn't report a closed Window scene as disappeared.
+        // Track the main window directly (SwiftUI doesn't report a closed Window scene as
+        // disappeared). Decide from the window's visibility, not from it becoming key: macOS can
+        // decline to activate the app, leaving the window open but never key.
         let isMain: (Notification) -> Bool = { ($0.object as? NSWindow)?.title == "SwitchScout" }
         let nc = NotificationCenter.default
-        for name in [NSWindow.didBecomeKeyNotification, NSWindow.didBecomeMainNotification] {
+        for name in [NSWindow.didBecomeKeyNotification, NSWindow.didBecomeMainNotification,
+                     NSWindow.didChangeOcclusionStateNotification,
+                     NSWindow.willCloseNotification, NSWindow.didMiniaturizeNotification] {
             nc.addObserver(forName: name, object: nil, queue: .main) { n in
                 guard isMain(n) else { return }
-                MainActor.assumeIsolated { DockMode.mainWindow(open: true) }
+                // Async so a closing window has finished closing before we look.
+                DispatchQueue.main.async { MainActor.assumeIsolated { DockMode.refresh() } }
             }
         }
-        nc.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { n in
-            guard isMain(n) else { return }
-            // After the close finishes, so the policy change doesn't fight the closing window.
-            DispatchQueue.main.async { MainActor.assumeIsolated { DockMode.mainWindow(open: false) } }
+        // Safety net in case a window change slips past the notifications.
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+            MainActor.assumeIsolated { DockMode.refresh() }
         }
     }
 
