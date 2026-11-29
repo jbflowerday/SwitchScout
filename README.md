@@ -1,0 +1,124 @@
+<p align="center">
+  <img src="docs/screenshots/icon.png" width="128" alt="SwitchScout icon">
+</p>
+
+<h1 align="center">SwitchScout</h1>
+
+<p align="center">
+  Plug your Mac into a network port and see which switch, port and VLANs it's on, plus how it's addressed and how well it performs.<br>
+  A native macOS app for network techs, installers and anyone checking a wired drop.
+</p>
+
+<p align="center">
+  <a href="https://github.com/jbflowerday/SwitchScout/releases/latest"><b>⬇︎ Download the latest release</b></a>
+  &nbsp;·&nbsp; macOS 14 Sonoma or later &nbsp;·&nbsp; Apple silicon &amp; Intel &nbsp;·&nbsp; signed &amp; notarized
+</p>
+
+![SwitchScout main window](docs/screenshots/main.png)
+
+## What it shows
+
+### The switch you're plugged into (LLDP / CDP)
+SwitchScout listens passively for the switch's LLDP and Cisco CDP announcements and shows:
+
+- **Untagged (native) VLAN**, **tagged VLANs** and **voice VLAN**
+- **Switch port** and **port description**
+- **Switch hostname**, **description** (model / software version) and **management IP**
+- **Auto‑negotiation**: supported/enabled, advertised modes and the speed/duplex the switch negotiated
+- Max frame size, PoE class/allocation, capabilities and chassis ID
+- Any 802.1Q VLAN tags seen on the wire
+
+It keeps listening the whole time, so details update as the switch re‑announces (LLDP about every 30 s, CDP about every 60 s).
+
+### Spanning tree
+Root bridge, root path cost, the switch's bridge ID, port ID and port role (RSTP/MSTP), timers, and topology‑change warnings. Shows each VLAN separately for Cisco PVST+ / Rapid PVST+.
+
+### Link, IP and DHCP
+- **Link:** up/down, speed and duplex, auto‑negotiation, MTU, MAC address
+- **IP:** IPv4 address and subnet mask, IPv6 (global, unique‑local, link‑local), IPv4/IPv6 gateways, DNS servers, search domains
+- **DHCP:** server, domain, lease time, renew/rebind timers, lease start/expiry, and every DHCP option
+- **Time to address:** how long DHCP took from the moment the cable went in
+- **Additional DHCP servers:** a DHCP discover (no lease is taken) finds any other DHCP server on the segment, such as a rogue router
+
+### Connectivity and internet
+- **ICMP ping** to the gateway, DNS server, 1.1.1.1, 8.8.8.8, a DNS‑resolved host, IPv6, and a custom host, all sent out of the selected interface
+- **DNS test:** lookup times against every DNS server, plus a split‑DNS comparison for an internal name
+- **Public IP:** IPv4 and IPv6, with ISP and location
+- **Speedtest:** download, upload, idle latency and responsiveness, using Apple's built‑in `networkQuality`
+
+![Spanning tree, DNS, ping and internet cards](docs/screenshots/main-lower.png)
+
+### Warnings
+A warning bar appears when something looks wrong:
+- the switch and Mac disagree on speed or duplex
+- the link came up at 10/100 Mbps or half duplex
+- auto‑negotiation is off
+- the Mac self‑assigned a 169.254 address
+- spanning tree is changing topology
+
+## Built for working through a floor of ports
+- **Auto‑run on plug‑in:** all tests start as soon as the cable is connected.
+- **Port labels and history:** label a port (e.g. "Level 3 – Desk 3.14"), save the result (⌘S) or let auto‑save do it, and review everything later in **History** (⌘Y).
+- **Export** selected (or all) results to **CSV** for spreadsheets or **PDF** for handover reports. **Copy Report** (⇧⌘C) puts a plain‑text summary on the clipboard.
+
+![History window with saved results](docs/screenshots/history.png)
+
+## Menu bar
+An RJ45 icon in the menu bar shows link state and the untagged VLAN at a glance. Click it for a scrollable summary: switch, IP, link, ping and internet, plus Run All and Save. You can turn it off in Settings (⌘,).
+
+<p align="center"><img src="docs/screenshots/menubar.png" width="380" alt="Menu bar popover"></p>
+
+## Install
+1. Download **SwitchScout.zip** from the [latest release](https://github.com/jbflowerday/SwitchScout/releases/latest).
+2. Unzip it and drag **SwitchScout** into **Applications**.
+3. Open it. It's signed with a Developer ID and notarized by Apple, so no Gatekeeper workaround is needed.
+
+### Packet capture permission
+Reading LLDP, CDP and spanning tree needs access to the Mac's packet capture devices (`/dev/bpf*`).
+- If you've installed Wireshark with its **ChmodBPF** helper, you're already set.
+- Otherwise the Switch card shows **Grant Capture Access…**. It asks for an admin password and lets admin users capture until the next restart.
+
+Everything else (IP, DHCP, ping, DNS, speedtest) works without it.
+
+## Privacy
+SwitchScout has no accounts, analytics or telemetry, and saved history stays on your Mac (`~/Library/Application Support/SwitchScout/`). The only outside services it contacts are the ones the tests need:
+
+| Test | Contacts |
+|---|---|
+| Public IP | `ipinfo.io`, `api.ipify.org`, `api6.ipify.org` |
+| Speedtest | Apple's `networkQuality` servers |
+| Ping / DNS test | 1.1.1.1, 8.8.8.8, apple.com, google.com, microsoft.com, and your own gateway/DNS servers |
+
+## Why it isn't on the Mac App Store
+App Store apps must run in Apple's sandbox, and the sandbox blocks the raw packet capture needed for LLDP, CDP and spanning tree. So SwitchScout is distributed as a notarized download instead.
+
+## Building from source
+Requires Xcode 15 or later (Swift 5.10+).
+
+```bash
+git clone https://github.com/jbflowerday/SwitchScout.git
+cd SwitchScout
+./build-app.sh            # → build/SwitchScout.app and build/SwitchScout.zip (universal)
+swift test                # unit tests (LIVE_TESTS=1 swift test also hits the network)
+```
+
+`build-app.sh` signs with `$SIGN_IDENTITY` if set; otherwise it uses a *Developer ID Application* certificate, then *Apple Development*, then ad‑hoc. To notarize a release:
+
+```bash
+xcrun notarytool store-credentials notary --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID   # once
+NOTARY_PROFILE=notary ./build-app.sh
+```
+
+Other handy bits:
+- `open build/SwitchScout.app --args --demo` launches with sample data and touches no real network. That's how the screenshots were made.
+- `scripts/make-icon.sh` regenerates the app icon from the same RJ45 drawing used in the menu bar.
+
+### How it works
+| Area | Source |
+|---|---|
+| LLDP, CDP, STP, 802.1Q tags | libpcap / BPF, parsed in Swift (`DiscoveryParsers.swift`, `STPParser.swift`) |
+| Extra DHCP servers | Raw DHCPDISCOVER over BPF, collecting OFFERs (`DHCPProbe.swift`) |
+| Link, addresses, routes | `getifaddrs`, SystemConfiguration, `ifconfig`, `netstat` |
+| DHCP lease | `ipconfig getpacket` / `getsummary` |
+| DNS | `scutil --dns`, `dig` |
+| Ping / public IP / speedtest | `ping` (bound to the interface), `curl --interface`, `networkQuality -I` |
