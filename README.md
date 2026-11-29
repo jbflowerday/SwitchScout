@@ -64,7 +64,13 @@ A warning bar appears when something looks wrong:
 ![History window with saved results](docs/screenshots/history.png)
 
 ## Menu bar
-An RJ45 icon in the menu bar shows link state and the untagged VLAN at a glance. Click it for a scrollable summary: switch, IP, link, ping and internet, plus Run All and Save. You can turn it off in Settings (⌘,).
+An RJ45 icon in the menu bar shows link state and the untagged VLAN at a glance. Click it for a scrollable summary: switch, IP, link, ping and internet, plus Run All, Save, Open Window and Settings.
+
+In Settings (⌘, or the ⚙︎ button in the popover) you can:
+- turn on **Menu bar only (hide Dock icon)** to run SwitchScout purely from the menu bar, or
+- hide the menu bar icon entirely.
+
+Closing the main window leaves SwitchScout running in the menu bar.
 
 <p align="center"><img src="docs/screenshots/menubar.png" width="380" alt="Menu bar popover"></p>
 

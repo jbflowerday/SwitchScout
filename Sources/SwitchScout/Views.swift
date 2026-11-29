@@ -1,7 +1,31 @@
 import SwiftUI
 
+/// Dock icon vs menu-bar-only ("accessory") mode.
+enum DockMode {
+    static let key = "menuBarOnly"
+    static var menuBarOnly: Bool { UserDefaults.standard.bool(forKey: key) }
+
+    static func apply() {
+        NSApp.setActivationPolicy(menuBarOnly ? .accessory : .regular)
+        // Changing policy can push our windows behind other apps; bring them back.
+        DispatchQueue.main.async { NSApp.activate(ignoringOtherApps: true) }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        if DockMode.menuBarOnly { NSApp.setActivationPolicy(.accessory) }
+    }
+
+    /// Keep running in the menu bar after the window is closed.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !(UserDefaults.standard.object(forKey: "showMenuBar") as? Bool ?? true)
+    }
+}
+
 @main
 struct SwitchScoutApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel()
     @AppStorage("showMenuBar") private var showMenuBar = true
 

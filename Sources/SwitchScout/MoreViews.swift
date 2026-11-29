@@ -123,6 +123,12 @@ struct SettingsView: View {
                 Toggle("Run all tests when a cable is plugged in", isOn: $m.autoRunOnLinkUp)
                 Toggle("Save results to history automatically", isOn: $m.autoSave)
                 Toggle("Show in menu bar", isOn: $m.showMenuBar)
+                    .disabled(m.menuBarOnly)
+                Toggle("Menu bar only (hide Dock icon)", isOn: $m.menuBarOnly)
+                    .onChange(of: m.menuBarOnly) { _, on in
+                        if on { m.showMenuBar = true }   // otherwise the app would be unreachable
+                        DockMode.apply()
+                    }
             }
         }
         .formStyle(.grouped)
@@ -243,6 +249,7 @@ struct MenuBarIcon: View {
 struct MenuBarView: View {
     @EnvironmentObject var m: AppModel
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         let s = m.switchInfo
@@ -339,6 +346,11 @@ struct MenuBarView: View {
                     openWindow(id: "main")
                     NSApp.activate(ignoringOtherApps: true)
                 }
+                Button {
+                    NSApp.activate(ignoringOtherApps: true)
+                    openSettings()
+                } label: { Image(systemName: "gearshape") }
+                    .help("Settings")
                 Button("Quit") { NSApp.terminate(nil) }
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
