@@ -1,20 +1,45 @@
 import SwiftUI
 
-/// Dock icon vs menu-bar-only ("accessory") mode.
+/// Dock icon vs menu-bar-only ("accessory") mode. In menu-bar-only mode the Dock icon
+/// still appears while the main window is open, and goes away when it's closed.
+@MainActor
 enum DockMode {
     static let key = "menuBarOnly"
     static var menuBarOnly: Bool { UserDefaults.standard.bool(forKey: key) }
+    static var mainWindowOpen = false
 
-    static func apply() {
-        NSApp.setActivationPolicy(menuBarOnly ? .accessory : .regular)
+    static func apply(activate: Bool = false) {
+        let policy: NSApplication.ActivationPolicy = (menuBarOnly && !mainWindowOpen) ? .accessory : .regular
+        guard NSApp.activationPolicy() != policy else { return }
+        NSApp.setActivationPolicy(policy)
         // Changing policy can push our windows behind other apps; bring them back.
-        DispatchQueue.main.async { NSApp.activate(ignoringOtherApps: true) }
+        if activate || policy == .regular { DispatchQueue.main.async { NSApp.activate(ignoringOtherApps: true) } }
+    }
+
+    static func mainWindow(open: Bool) {
+        mainWindowOpen = open
+        apply()
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         if DockMode.menuBarOnly { NSApp.setActivationPolicy(.accessory) }
+
+        // Track the main window directly: SwiftUI doesn't report a closed Window scene as disappeared.
+        let isMain: (Notification) -> Bool = { ($0.object as? NSWindow)?.title == "SwitchScout" }
+        let nc = NotificationCenter.default
+        for name in [NSWindow.didBecomeKeyNotification, NSWindow.didBecomeMainNotification] {
+            nc.addObserver(forName: name, object: nil, queue: .main) { n in
+                guard isMain(n) else { return }
+                MainActor.assumeIsolated { DockMode.mainWindow(open: true) }
+            }
+        }
+        nc.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { n in
+            guard isMain(n) else { return }
+            // After the close finishes, so the policy change doesn't fight the closing window.
+            DispatchQueue.main.async { MainActor.assumeIsolated { DockMode.mainWindow(open: false) } }
+        }
     }
 
     /// Keep running in the menu bar after the window is closed.

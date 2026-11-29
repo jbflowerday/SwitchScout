@@ -124,10 +124,10 @@ struct SettingsView: View {
                 Toggle("Save results to history automatically", isOn: $m.autoSave)
                 Toggle("Show in menu bar", isOn: $m.showMenuBar)
                     .disabled(m.menuBarOnly)
-                Toggle("Menu bar only (hide Dock icon)", isOn: $m.menuBarOnly)
+                Toggle("Menu bar only (hide Dock icon when the window is closed)", isOn: $m.menuBarOnly)
                     .onChange(of: m.menuBarOnly) { _, on in
                         if on { m.showMenuBar = true }   // otherwise the app would be unreachable
-                        DockMode.apply()
+                        DockMode.apply(activate: true)
                     }
             }
         }
