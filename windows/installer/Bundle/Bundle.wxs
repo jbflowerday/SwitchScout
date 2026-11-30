@@ -1,0 +1,44 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
+
+  <!-- SwitchScout-<version>-Setup.exe: checks for the .NET Desktop Runtime, downloads it from Microsoft
+       only if it's missing, then installs SwitchScout.msi. The runtime is not embedded in the setup.
+       The DotNet* variables come from scripts/build-installer.ps1, which reads Microsoft's release metadata. -->
+  <Bundle Name="SwitchScout"
+          Manufacturer="Jack Flowerday"
+          Version="$(var.Version)"
+          UpgradeCode="FCAC22CC-3D60-418E-ADAA-27C2B91BDF3E"
+          IconSourceFile="..\..\src\SwitchScout.App\Assets\SwitchScout.ico"
+          AboutUrl="https://github.com/jbflowerday/SwitchScout">
+
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication LicenseFile="..\License.rtf" Theme="rtfLicense"
+                                              LogoFile="..\..\src\SwitchScout.App\Assets\SwitchScout-64.png" />
+    </BootstrapperApplication>
+
+    <!-- Sets DotNetDesktopVersion to the newest installed 10.x x64 Desktop Runtime (unset if none). -->
+    <netfx:DotNetCoreSearch RuntimeType="desktop" Platform="x64" MajorVersion="10" Variable="DotNetDesktopVersion" />
+
+    <Chain>
+      <ExePackage Id="DotNetDesktopRuntime"
+                  DisplayName=".NET $(var.DotNetVersion) Desktop Runtime"
+                  DetectCondition="DotNetDesktopVersion &gt;= v10.0.0"
+                  InstallArguments="/install /quiet /norestart"
+                  RepairArguments="/repair /quiet /norestart"
+                  UninstallArguments="/uninstall /quiet /norestart"
+                  PerMachine="yes" Permanent="yes" Vital="yes" Cache="remove">
+        <ExePackagePayload Name="windowsdesktop-runtime-$(var.DotNetVersion)-win-x64.exe"
+                           DownloadUrl="$(var.DotNetUrl)"
+                           Hash="$(var.DotNetHash)"
+                           Size="$(var.DotNetSize)"
+                           Version="$(var.DotNetVersion)"
+                           ProductName="Microsoft Windows Desktop Runtime - $(var.DotNetVersion) (x64)"
+                           Description="Microsoft Windows Desktop Runtime - $(var.DotNetVersion) (x64)" />
+        <ExitCode Value="1638" Behavior="success" />  <!-- a newer runtime is already installed -->
+      </ExePackage>
+
+      <MsiPackage SourceFile="$(var.MsiPath)" />
+    </Chain>
+  </Bundle>
+</Wix>

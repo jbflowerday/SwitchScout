@@ -1,0 +1,34 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <!-- UpgradeCode must never change: it is how new versions find and replace old ones. -->
+  <Package Name="SwitchScout"
+           Manufacturer="Jack Flowerday"
+           Version="$(var.Version)"
+           UpgradeCode="34084728-5664-4B0D-B7A8-750E2B39F1E4"
+           Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon.ico" SourceFile="..\..\src\SwitchScout.App\Assets\SwitchScout.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/jbflowerday/SwitchScout" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="SwitchScout" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="SwitchScout">
+      <Component Directory="INSTALLFOLDER">
+        <File Id="SwitchScoutExe" Source="$(var.PublishDir)SwitchScout.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Name="SwitchScout" Directory="ProgramMenuFolder"
+                    WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" Advertise="yes" />
+        </File>
+      </Component>
+    </Feature>
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="..\License.rtf" />
+  </Package>
+</Wix>

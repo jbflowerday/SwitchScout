@@ -96,12 +96,19 @@ SwitchScout has no accounts, analytics or telemetry, and saved history stays on 
 ## Why it isn't on the Mac App Store
 App Store apps must run in Apple's sandbox, and the sandbox blocks the raw packet capture needed for LLDP, CDP and spanning tree. So SwitchScout is distributed as a notarized download instead.
 
-## Building from source
+## Repository layout
+| Folder | What's in it |
+|---|---|
+| [`macos/`](macos) | The macOS app (Swift / SwiftUI) |
+| [`windows/`](windows) | Windows version, in preview (.NET 10 / WPF). See [windows/README.md](windows/README.md) for requirements and building |
+| [`docs/`](docs) | Screenshots used in this README |
+
+## Building from source (macOS)
 Requires Xcode 15 or later (Swift 5.10+).
 
 ```bash
 git clone https://github.com/jbflowerday/SwitchScout.git
-cd SwitchScout
+cd SwitchScout/macos
 ./build-app.sh            # → build/SwitchScout.app and build/SwitchScout.zip (universal)
 swift test                # unit tests (LIVE_TESTS=1 swift test also hits the network)
 ```
@@ -113,7 +120,7 @@ xcrun notarytool store-credentials notary --apple-id YOUR_APPLE_ID --team-id YOU
 NOTARY_PROFILE=notary ./build-app.sh
 ```
 
-Other handy bits:
+Other handy bits (run from `macos/`):
 - `open build/SwitchScout.app --args --demo` launches with sample data and touches no real network. That's how the screenshots were made.
 - `scripts/make-icon.sh` regenerates the app icon from the same RJ45 drawing used in the menu bar.
 
