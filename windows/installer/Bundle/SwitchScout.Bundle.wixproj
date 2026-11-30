@@ -1,0 +1,15 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!-- Builds SwitchScout-<version>-Setup.exe. Run ..\..\scripts\build-installer.ps1 rather than building this
+       directly: it builds the MSI first and supplies the .NET runtime download details. -->
+  <PropertyGroup>
+    <OutputType>Bundle</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputName>SwitchScout-$(Version)-Setup</OutputName>
+    <DefineConstants>Version=$(Version);MsiPath=$(MsiPath);DotNetVersion=$(DotNetVersion);DotNetUrl=$(DotNetUrl);DotNetHash=$(DotNetHash);DotNetSize=$(DotNetSize)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Bal.wixext" Version="5.0.2" />
+    <PackageReference Include="WixToolset.Netfx.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

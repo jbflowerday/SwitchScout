@@ -1,5 +1,5 @@
-.build/
-build/
+/macos/.build/
+/macos/build/
 *.app
 .DS_Store
 
@@ -11,3 +11,4 @@ obj/
 TestResults/
 # '*.app' above is for macOS bundles; keep the WPF project folder
 !/windows/src/SwitchScout.App/
+/windows/artifacts/

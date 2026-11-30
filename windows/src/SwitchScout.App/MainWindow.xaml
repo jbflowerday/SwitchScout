@@ -1,12 +1,128 @@
 ﻿<Window x:Class="SwitchScout.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SwitchScout.App"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="SwitchScout" Width="1100" Height="860" MinWidth="880" MinHeight="600"
+        Icon="Assets/SwitchScout.ico" WindowStartupLocation="CenterScreen">
+    <Window.InputBindings>
+        <KeyBinding Key="R" Modifiers="Control" Command="{Binding RunAllCommand}" />
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+        <KeyBinding Key="C" Modifiers="Control+Shift" Command="{Binding CopyReportCommand}" />
+    </Window.InputBindings>
 
-    </Grid>
+    <DockPanel>
+        <!-- Toolbar -->
+        <Border DockPanel.Dock="Top" Padding="16,10" BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <DockPanel LastChildFill="False">
+                <ComboBox DockPanel.Dock="Left" Width="300" ItemsSource="{Binding Interfaces}" SelectedItem="{Binding Selected}"
+                          DisplayMemberPath="Label" VerticalAlignment="Center" ToolTip="Network adapter" />
+                <Border DockPanel.Dock="Left" Margin="10,0,0,0" Padding="10,4" CornerRadius="12" VerticalAlignment="Center"
+                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="LinkDot" Width="9" Height="9" Fill="{StaticResource BadBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock Text="{Binding LinkText}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <Button DockPanel.Dock="Right" Command="{Binding RunAllCommand}" Style="{DynamicResource AccentButtonStyle}"
+                        Padding="14,6" Margin="6,0,0,0" ToolTip="Run all tests (Ctrl+R)">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock Text="Run All" />
+                    </StackPanel>
+                </Button>
+                <Button DockPanel.Dock="Right" Command="{Binding SaveCommand}" Padding="10,6" Margin="6,0,0,0" ToolTip="Save this result to history (Ctrl+S)">
+                    <TextBlock Text="&#xE74E;" FontFamily="{StaticResource IconFont}" />
+                </Button>
+                <Button DockPanel.Dock="Right" Command="{Binding CopyReportCommand}" Padding="10,6" Margin="6,0,0,0" ToolTip="Copy report to clipboard (Ctrl+Shift+C)">
+                    <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" />
+                </Button>
+                <Button DockPanel.Dock="Right" Click="OpenHistory" Padding="10,6" Margin="6,0,0,0" ToolTip="Saved results">
+                    <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" />
+                </Button>
+                <Button DockPanel.Dock="Right" Command="{Binding RefreshInterfacesCommand}" Padding="10,6" Margin="6,0,0,0"
+                        ToolTip="Refresh adapters and restart listening">
+                    <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" />
+                </Button>
+                <Menu DockPanel.Dock="Right" VerticalAlignment="Center" Margin="6,0,0,0" Background="Transparent">
+                    <MenuItem ToolTip="Settings">
+                        <MenuItem.Header>
+                            <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" />
+                        </MenuItem.Header>
+                        <MenuItem Header="Run all tests when a cable is plugged in" IsCheckable="True" IsChecked="{Binding AutoRunOnLinkUp}" />
+                        <MenuItem Header="Save results to history automatically" IsCheckable="True" IsChecked="{Binding AutoSave}" />
+                    </MenuItem>
+                </Menu>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="20,16">
+                <!-- Warnings and save bar -->
+                <DockPanel Margin="0,0,0,12">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <TextBox Width="260" Text="{Binding PortLabel, UpdateSourceTrigger=PropertyChanged}"
+                                 local:Behaviors.Placeholder="Port label" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SavedText}" Style="{StaticResource Secondary}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        <ProgressBar IsIndeterminate="True" Width="40" Height="4" Margin="10,0,0,0" VerticalAlignment="Center"
+                                     Visibility="{Binding RunningAll, Converter={StaticResource BoolToVis}}" />
+                        <Button Content="Save Result" Command="{Binding SaveCommand}" IsEnabled="{Binding HasResults}" Margin="10,0,0,0" Padding="12,4" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Warnings}" VerticalAlignment="Center">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="0,1">
+                                    <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource WarnBrush}"
+                                               VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock Text="{Binding}" Foreground="{StaticResource WarnBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+
+                <!-- Summary strip -->
+                <UniformGrid Rows="1" Margin="0,0,0,12">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,6,0">
+                        <StackPanel><TextBlock Text="Untagged VLAN" Style="{StaticResource TileTitle}" /><TextBlock Text="{Binding TileVlan}" Style="{StaticResource TileValue}" /></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}" Margin="6,0">
+                        <StackPanel><TextBlock Text="Switch Port" Style="{StaticResource TileTitle}" /><TextBlock Text="{Binding TilePort}" Style="{StaticResource TileValue}" /></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}" Margin="6,0">
+                        <StackPanel><TextBlock Text="Switch" Style="{StaticResource TileTitle}" /><TextBlock Text="{Binding TileSwitch}" Style="{StaticResource TileValue}" /></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}" Margin="6,0">
+                        <StackPanel><TextBlock Text="IPv4" Style="{StaticResource TileTitle}" /><TextBlock Text="{Binding TileIPv4}" Style="{StaticResource TileValue}" /></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}" Margin="6,0,0,0">
+                        <StackPanel><TextBlock Text="Download" Style="{StaticResource TileTitle}" /><TextBlock Text="{Binding TileDownload}" Style="{StaticResource TileValue}" /></StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Two fixed columns, as on macOS -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <ContentControl Content="{Binding SwitchCard}" />
+                        <ContentControl Content="{Binding LinkCard}" />
+                        <ContentControl Content="{Binding StpCard}" />
+                        <ContentControl Content="{Binding DnsCard}" />
+                        <ContentControl Content="{Binding PingCard}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <ContentControl Content="{Binding IpCard}" />
+                        <ContentControl Content="{Binding DhcpCard}" />
+                        <ContentControl Content="{Binding InternetCard}" />
+                        <ContentControl Content="{Binding SpeedCard}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </Window>

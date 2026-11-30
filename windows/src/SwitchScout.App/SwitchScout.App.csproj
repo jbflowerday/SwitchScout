@@ -8,7 +8,28 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <AssemblyName>SwitchScout</AssemblyName>
+    <ApplicationIcon>Assets\SwitchScout.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <!-- Release publish used by the installer: one small exe that runs on the shared .NET Desktop Runtime.
+       The setup bootstrapper (installer/Bundle.wxs) downloads that runtime from Microsoft when it's missing. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\SwitchScout.ico" />
+    <Resource Include="Assets\SwitchScout.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="11.0.0" />
+  </ItemGroup>
 
 </Project>

@@ -1,9 +1,9 @@
-using System.Text;
+﻿using System.Text;
 using SwitchScout.Core;
 
 namespace SwitchScout.Tests;
 
-/// Mirrors Tests/SwitchScoutTests/ParserTests.swift and the STP case in FeatureTests.swift,
+/// Mirrors macos/Tests/SwitchScoutTests/ParserTests.swift and the STP case in FeatureTests.swift,
 /// using the same hand-built frames so both platforms are held to the same expectations.
 public class ParserTests
 {

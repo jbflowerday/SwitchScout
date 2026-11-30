@@ -1,8 +1,8 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace SwitchScout.Core;
 
-/// LLDP (IEEE 802.1AB). Ported from Sources/SwitchScout/DiscoveryParsers.swift.
+/// LLDP (IEEE 802.1AB). Ported from macos/Sources/SwitchScout/DiscoveryParsers.swift.
 public static class LldpParser
 {
     public const int EtherType = 0x88cc;

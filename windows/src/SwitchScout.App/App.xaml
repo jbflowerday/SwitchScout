@@ -2,8 +2,147 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:SwitchScout.App"
+             ThemeMode="System"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-         
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
+        <SolidColorBrush x:Key="WarnBrush" Color="#E8A33D" />
+        <SolidColorBrush x:Key="BadBrush" Color="#D9534F" />
+        <SolidColorBrush x:Key="GoodBrush" Color="#3FA45B" />
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <Style x:Key="CardBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+
+        <Style x:Key="Secondary" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <!-- Selectable value text: a read-only, borderless TextBox. -->
+        <Style x:Key="ValueText" TargetType="TextBox">
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- One row of a card. -->
+        <DataTemplate x:Key="RowTemplate" DataType="{x:Type local:RowVm}">
+            <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="160" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="Label" Text="{Binding Label}" Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,0,12,0" />
+                <TextBox x:Name="Value" Grid.Column="1" Text="{Binding Display, Mode=OneWay}" Style="{StaticResource ValueText}"
+                         FontFamily="{StaticResource MonoFont}" />
+                <TextBlock x:Name="Full" Grid.ColumnSpan="2" Text="{Binding Value}" TextWrapping="Wrap" Visibility="Collapsed" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Mono}" Value="False">
+                    <Setter TargetName="Value" Property="FontFamily" Value="Segoe UI" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsPair}" Value="False">
+                    <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Value" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Full" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:RowKind.Note}">
+                    <Setter TargetName="Full" Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:RowKind.Warning}">
+                    <Setter TargetName="Full" Property="Foreground" Value="{StaticResource WarnBrush}" />
+                    <Setter TargetName="Full" Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:RowKind.Heading}">
+                    <Setter TargetName="Full" Property="FontWeight" Value="SemiBold" />
+                    <Setter TargetName="Full" Property="Margin" Value="0,6,0,0" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:RowKind.Good}">
+                    <Setter TargetName="Value" Property="Foreground" Value="{StaticResource GoodBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:RowKind.Error}">
+                    <Setter TargetName="Value" Property="Foreground" Value="{StaticResource BadBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- A card: header (icon, title, status, button), optional text box, rows, optional link. -->
+        <DataTemplate DataType="{x:Type local:CardVm}">
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <DockPanel LastChildFill="False">
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right" Content="{Binding ActionLabel}" Command="{Binding Action}"
+                                IsEnabled="{Binding ActionEnabled}" Padding="12,4" Margin="8,0,0,0" x:Name="ActionButton" />
+                        <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0">
+                            <ProgressBar x:Name="Busy" IsIndeterminate="True" Width="40" Height="4" Visibility="Collapsed" />
+                            <TextBlock x:Name="Badge" FontFamily="{StaticResource IconFont}" FontSize="15" />
+                        </Grid>
+                    </DockPanel>
+                    <Separator Margin="0,8" />
+                    <TextBox x:Name="Input" Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"
+                             local:Behaviors.Placeholder="{Binding InputPlaceholder}" local:Behaviors.EnterCommand="{Binding Action}" />
+                    <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource RowTemplate}" />
+                    <Button x:Name="LinkButton" Content="{Binding LinkLabel}" Command="{Binding LinkAction}"
+                            HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,4" />
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding ActionLabel}" Value="{x:Null}">
+                    <Setter TargetName="ActionButton" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding InputPlaceholder}" Value="{x:Null}">
+                    <Setter TargetName="Input" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding LinkLabel}" Value="{x:Null}">
+                    <Setter TargetName="LinkButton" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Phase}" Value="{x:Static local:Phase.Running}">
+                    <Setter TargetName="Busy" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Phase}" Value="{x:Static local:Phase.Done}">
+                    <Setter TargetName="Badge" Property="Text" Value="&#xE73E;" />
+                    <Setter TargetName="Badge" Property="Foreground" Value="{StaticResource GoodBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Phase}" Value="{x:Static local:Phase.Failed}">
+                    <Setter TargetName="Badge" Property="Text" Value="&#xE7BA;" />
+                    <Setter TargetName="Badge" Property="Foreground" Value="{StaticResource WarnBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Summary tile -->
+        <Style x:Key="TileTitle" TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style x:Key="TileValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
     </Application.Resources>
 </Application>

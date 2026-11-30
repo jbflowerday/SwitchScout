@@ -1,9 +1,9 @@
-namespace SwitchScout.Core;
+﻿namespace SwitchScout.Core;
 
 public sealed record VlanEntry(int Id, string? Name);
 
 /// Everything we learned about the upstream switch from one LLDP or CDP frame.
-/// Ported from Sources/SwitchScout/SwitchInfo.swift.
+/// Ported from macos/Sources/SwitchScout/SwitchInfo.swift.
 public sealed class SwitchInfo
 {
     public SwitchInfo(string protocolName, string sourceMac)
@@ -39,7 +39,20 @@ public sealed class SwitchInfo
     public int? MaxFrameSize { get; set; }
     public string? Poe { get; set; }
 
+    /// Independent copy (lists included), so merging doesn't change the original.
+    public SwitchInfo Copy()
+    {
+        var c = (SwitchInfo)MemberwiseClone();
+        c.ManagementAddresses = new(ManagementAddresses);
+        c.Capabilities = new(Capabilities);
+        c.EnabledCapabilities = new(EnabledCapabilities);
+        c.Vlans = new(Vlans);
+        c.AutoNegAdvertised = new(AutoNegAdvertised);
+        return c;
+    }
+
     /// VLANs other than the untagged/native one.
+    [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<VlanEntry> TaggedVlans
     {
         get

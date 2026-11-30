@@ -1,6 +1,6 @@
-namespace SwitchScout.Core;
+﻿namespace SwitchScout.Core;
 
-/// One spanning-tree BPDU as seen from this port. Ported from Sources/SwitchScout/STPParser.swift.
+/// One spanning-tree BPDU as seen from this port. Ported from macos/Sources/SwitchScout/STPParser.swift.
 public sealed class StpInfo
 {
     public required string ProtocolName { get; set; }  // STP, RSTP, MSTP, PVST+, Rapid PVST+

@@ -1,9 +1,9 @@
-using System.Net;
+﻿using System.Net;
 using System.Text;
 
 namespace SwitchScout.Core;
 
-/// Big-endian byte helpers. Ported from Bytes in Sources/SwitchScout/SwitchInfo.swift.
+/// Big-endian byte helpers. Ported from Bytes in macos/Sources/SwitchScout/SwitchInfo.swift.
 /// Out-of-range reads return 0 rather than throwing, matching the Swift version.
 public static class Bytes
 {

@@ -1,6 +1,6 @@
-namespace SwitchScout.Core;
+﻿namespace SwitchScout.Core;
 
-/// Cisco Discovery Protocol. Ported from Sources/SwitchScout/DiscoveryParsers.swift.
+/// Cisco Discovery Protocol. Ported from macos/Sources/SwitchScout/DiscoveryParsers.swift.
 public static class CdpParser
 {
     public static readonly byte[] Multicast = { 0x01, 0x00, 0x0c, 0xcc, 0xcc, 0xcc };

@@ -1,0 +1,9 @@
+<Project>
+  <!-- Shared by every project under windows/. Bump Version here for each Windows release. -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Product>SwitchScout</Product>
+    <Company>Jack Flowerday</Company>
+    <Copyright>Copyright (c) 2026 Jack Flowerday</Copyright>
+  </PropertyGroup>
+</Project>
