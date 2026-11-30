@@ -103,6 +103,11 @@ final class AppModel: ObservableObject {
     func reloadInterfaces() {
         interfaces = NetworkInfo.interfaces()
         guard !interfaces.contains(where: { $0.bsdName == selected }) else { return }
+        pickBestInterface()
+    }
+
+    /// Selects the best available interface when the current one is missing.
+    private func pickBestInterface() {
         Task {
             // Interfaces are sorted wired-first, so this picks wired with link, then Wi-Fi with link.
             for i in interfaces {
@@ -117,12 +122,39 @@ final class AppModel: ObservableObject {
     private func pollLink() async {
         guard !Self.isDemo else { return }
         tick += 1
+        if tick % 8 == 0 { checkInterfaces() }   // every 2 s
         let fast = NetworkInfo.linkActive(selected)
         if let fast, fast != link.active {
             await refreshLink(forceMedia: true, fastActive: fast)
         } else if tick % 12 == 0 {
             await refreshLink(forceMedia: true)
         }
+    }
+
+    /// Picks up network adapters plugged in or removed while the app is running.
+    private func checkInterfaces() {
+        let new = NetworkInfo.interfaces()
+        guard new != interfaces else { return }
+        let old = interfaces
+        interfaces = new
+        if !new.contains(where: { $0.bsdName == selected }) {
+            // The selected adapter was unplugged.
+            pickBestInterface()
+            return
+        }
+        let selectedIsWired = new.first { $0.bsdName == selected }?.isWired ?? false
+        if let pick = Self.interfaceToSelect(old: old, new: new,
+                                             selectedHasWiredLink: selectedIsWired && link.active) {
+            selected = pick
+        }
+    }
+
+    /// A newly plugged-in wired adapter is selected automatically, unless the app is
+    /// already on a wired adapter that has link (so a working test isn't interrupted).
+    nonisolated static func interfaceToSelect(old: [NetInterface], new: [NetInterface],
+                                              selectedHasWiredLink: Bool) -> String? {
+        guard !old.isEmpty, !selectedHasWiredLink else { return nil }
+        return new.first { $0.isWired && !old.contains($0) }?.bsdName
     }
 
     func refreshLink(forceMedia: Bool = false, fastActive: Bool? = nil) async {

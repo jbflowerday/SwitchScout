@@ -95,3 +95,26 @@ final class DHCPServerTests: XCTestCase {
         print("SERVERS", await DHCPProbe.servers(interface: "en0", mac: link.mac ?? "") as Any)
     }
 }
+
+final class InterfaceChangeTests: XCTestCase {
+    private let wifi = NetInterface(bsdName: "en0", displayName: "Wi-Fi", isWired: false)
+    private let usb = NetInterface(bsdName: "en7", displayName: "USB 10/100/1000 LAN", isWired: true)
+    private let dock = NetInterface(bsdName: "en8", displayName: "Thunderbolt Ethernet", isWired: true)
+
+    func testNewWiredAdapterIsSelectedFromWiFi() {
+        XCTAssertEqual(AppModel.interfaceToSelect(old: [wifi], new: [usb, wifi], selectedHasWiredLink: false), "en7")
+    }
+
+    func testWorkingWiredTestIsNotInterrupted() {
+        XCTAssertNil(AppModel.interfaceToSelect(old: [usb, wifi], new: [usb, dock, wifi], selectedHasWiredLink: true))
+    }
+
+    func testWiredWithoutLinkSwitchesToNewAdapter() {
+        XCTAssertEqual(AppModel.interfaceToSelect(old: [usb, wifi], new: [usb, dock, wifi], selectedHasWiredLink: false), "en8")
+    }
+
+    func testRemovalOrWiFiOnlyChangesDontSwitch() {
+        XCTAssertNil(AppModel.interfaceToSelect(old: [usb, wifi], new: [wifi], selectedHasWiredLink: false))
+        XCTAssertNil(AppModel.interfaceToSelect(old: [], new: [usb, wifi], selectedHasWiredLink: false))
+    }
+}
